@@ -1,0 +1,116 @@
+---
+import { icons } from '../lib/icons';
+
+interface Props {
+  apiUrl: string;
+}
+
+const { apiUrl } = Astro.props;
+---
+
+<div class="card" id="form-card">
+  <p class="card-title">Nueva tarea</p>
+
+  <div id="form-error" class="alert alert-error" role="alert">
+    <Fragment set:html={icons.alertCircle} />
+    <span id="form-error-msg"></span>
+  </div>
+
+  <form id="task-form" novalidate>
+    <div class="field">
+      <label for="task-title">Título</label>
+      <input id="task-title" type="text" placeholder="Configurar tarea de prueba" maxlength="200" required />
+    </div>
+
+    <div class="field" style="margin-top: 0.85rem;">
+      <label for="task-desc">Descripción (opcional)</label>
+      <textarea id="task-desc" placeholder="Detalles adicionales..."></textarea>
+    </div>
+
+    <button id="submit-btn" type="submit" class="btn btn-primary" style="margin-top: 1.1rem;">
+      <span class="spinner" id="btn-spinner"></span>
+      <span set:html={icons.plus} id="btn-icon"></span>
+      <span id="btn-text">Agregar tarea</span>
+      <span class="badge-success" id="success-badge">
+        <Fragment set:html={icons.check} />
+        Guardada
+      </span>
+    </button>
+  </form>
+</div>
+
+<style>
+  .field + .field {
+    margin-top: 0.85rem;
+  }
+</style>
+
+<script define:vars={{ apiUrl }}>
+  const API = apiUrl;
+  const form        = document.getElementById('task-form');
+  const titleInput  = document.getElementById('task-title');
+  const descInput   = document.getElementById('task-desc');
+  const submitBtn   = document.getElementById('submit-btn');
+  const spinner     = document.getElementById('btn-spinner');
+  const btnText     = document.getElementById('btn-text');
+  const btnIcon     = document.getElementById('btn-icon');
+  const successBadge = document.getElementById('success-badge');
+  const formError   = document.getElementById('form-error');
+  const formErrorMsg = document.getElementById('form-error-msg');
+
+  function showError(msg) {
+    formErrorMsg.textContent = msg;
+    formError.classList.add('visible');
+  }
+
+  function hideError() {
+    formError.classList.remove('visible');
+  }
+
+  function setLoading(on) {
+    submitBtn.disabled = on;
+    spinner.classList.toggle('active', on);
+    btnIcon.style.display = on ? 'none' : '';
+    btnText.textContent = on ? 'Guardando…' : 'Agregar tarea';
+  }
+
+  function flashSuccess() {
+    successBadge.classList.add('show');
+    setTimeout(() => successBadge.classList.remove('show'), 2000);
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    hideError();
+
+    const title = titleInput.value.trim();
+    if (!title) {
+      showError('El título no puede estar vacío.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await fetch(`${API}/api/tasks`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, description: descInput.value.trim() }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error ?? `Error ${res.status}`);
+      }
+
+      const newTask = await res.json();
+
+      document.dispatchEvent(new CustomEvent('task:created', { detail: newTask }));
+      flashSuccess();
+      form.reset();
+    } catch (err) {
+      showError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  });
+</script>

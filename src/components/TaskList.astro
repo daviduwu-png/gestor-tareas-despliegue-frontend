@@ -1,0 +1,90 @@
+---
+import { icons } from '../lib/icons';
+import '../styles/task-list.css';
+
+interface Task {
+  id: number;
+  title: string;
+  description: string;
+  completed: boolean;
+}
+
+interface Props {
+  tasks: Task[];
+  apiUrl: string;
+  error?: string;
+}
+
+const { tasks, apiUrl, error } = Astro.props;
+---
+
+<div class="card">
+  <p class="card-title">
+    <span set:html={icons.layers} style="vertical-align: middle; margin-right: 0.4rem; opacity: 0.7;" />
+    Tareas
+    <span id="task-count" class="count-badge">
+      {tasks.length > 0 ? `${tasks.length}` : ''}
+    </span>
+  </p>
+
+  {error && (
+    <div class="alert alert-error visible" role="alert">
+      <Fragment set:html={icons.alertCircle} />
+      <span>No se pudo conectar a la API: {error}</span>
+    </div>
+  )}
+
+  <div id="task-list" class="task-list" data-api-url={apiUrl}>
+    {tasks.length === 0 && !error && (
+      <div class="empty-state">
+        <span set:html={icons.clipboardList} style="color: var(--text-muted); opacity: 0.4;" />
+        <span>Sin tareas. Crea la primera arriba.</span>
+      </div>
+    )}
+
+    {tasks.map((task) => (
+      <div
+        class={`task-item${task.completed ? ' completed' : ''}`}
+        id={`task-${task.id}`}
+        data-id={task.id}
+      >
+        <input
+          type="checkbox"
+          class="task-checkbox"
+          checked={task.completed}
+          aria-label={`Marcar como completada: ${task.title}`}
+        />
+
+        <div class="task-content">
+          <p class="task-title">{task.title}</p>
+          {task.description && <p class="task-desc">{task.description}</p>}
+
+          <div class="edit-form" hidden>
+            <input type="text" class="edit-title-input" value={task.title} maxlength="200" />
+            <textarea class="edit-desc-input">{task.description}</textarea>
+            <div class="edit-actions">
+              <button class="btn-save">
+                <Fragment set:html={icons.check} />
+                Guardar
+              </button>
+              <button class="btn-cancel-edit">Cancelar</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="item-actions">
+          <button class="btn-icon btn-edit" title="Editar tarea" aria-label={`Editar: ${task.title}`}>
+            <Fragment set:html={icons.pencil} />
+          </button>
+          <button class="btn-icon btn-delete" title="Eliminar tarea" aria-label={`Eliminar: ${task.title}`}>
+            <Fragment set:html={icons.trash} />
+          </button>
+        </div>
+      </div>
+    ))}
+  </div>
+</div>
+
+<script>
+  import '../scripts/task-list.js';
+</script>

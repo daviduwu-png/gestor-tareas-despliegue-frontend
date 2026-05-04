@@ -1,17 +1,60 @@
 ---
+import Layout from '../layouts/Layout.astro';
+import TaskForm from '../components/TaskForm.astro';
+import TaskList from '../components/TaskList.astro';
 
+const API_URL = import.meta.env.PUBLIC_API_URL ?? 'http://localhost:5000';
+
+type Task = { id: number; title: string; description: string; completed: boolean };
+
+let tasks: Task[] = [];
+let fetchError = '';
+
+try {
+  const res = await fetch(`${API_URL}/api/tasks`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  tasks = await res.json();
+} catch (e: unknown) {
+  fetchError = e instanceof Error ? e.message : 'Error desconocido';
+}
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
-</html>
+<Layout>
+  <main class="container">
+    <header class="page-header">
+      <h1 class="page-title">Gestor de Tareas</h1>
+      <p class="page-subtitle">Despliegue en la web Flask API · Render · PostgreSQL Neon · Astro + Vercel</p>
+    </header>
+
+    <TaskForm apiUrl={API_URL} />
+
+    <div class="spacer"></div>
+
+    <TaskList tasks={tasks} apiUrl={API_URL} error={fetchError} />
+  </main>
+</Layout>
+
+<style>
+  .page-header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+  }
+
+  .page-title {
+    font-size: clamp(2rem, 5vw, 3rem);
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--accent), var(--success));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: -0.5px;
+    line-height: 1.15;
+  }
+
+  .page-subtitle {
+    color: var(--text-muted);
+    margin-top: 0.5rem;
+    font-size: 0.9rem;
+    letter-spacing: 0.02em;
+  }
+</style>
